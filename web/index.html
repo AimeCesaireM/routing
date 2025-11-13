@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Packet Routing Visualizer</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>Packet Routing Visualizer</h1>
+      <p>Design a network graph, pick routing parameters, and watch packets travel.</p>
+    </header>
+
+    <main class="app-main">
+      <section class="controls">
+        <div class="panel">
+          <h2>Graph Tools</h2>
+          <div class="button-row">
+            <button id="modeAddNode">Add Node</button>
+            <button id="modeAddEdge">Add Edge</button>
+            <button id="modeMove">Move</button>
+          </div>
+          <div class="button-row">
+            <button id="deleteSelection">Delete Selection</button>
+            <button id="clearGraph">Clear Graph</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Simulation Settings</h2>
+          <label>
+            Source
+            <select id="sourceSelect">
+              <option value="" disabled selected>Select node</option>
+            </select>
+          </label>
+          <label>
+            Destination
+            <select id="destinationSelect">
+              <option value="" disabled selected>Select node</option>
+            </select>
+          </label>
+          <label>
+            Packets
+            <input id="packetCount" type="number" value="1" min="1" max="8" />
+          </label>
+          <label>
+            Routing Algorithm
+            <select id="algorithmSelect">
+              <option value="bfs" selected>Shortest Path (BFS)</option>
+              <option value="dijkstra">Weighted Shortest Path (Dijkstra)</option>
+              <option value="random">Random Walk</option>
+            </select>
+          </label>
+          <div class="edge-weight-hint">
+            Edge weights default to 1. You can set a weight when adding an edge.
+          </div>
+          <button id="simulateButton" class="primary">Start Simulation</button>
+        </div>
+
+        <div class="panel legend">
+          <h2>Legend</h2>
+          <ul>
+            <li><span class="node sample"></span> Node (drag in Move mode)</li>
+            <li><span class="edge sample"></span> Edge (bidirectional, weighted)</li>
+            <li><span class="packet sample"></span> Packet animation</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="canvas-wrapper">
+        <svg id="graphCanvas" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet"></svg>
+      </section>
+
+      <section class="results" aria-live="polite">
+        <h2>Simulation Results</h2>
+        <div id="resultsContent">
+          Build a graph, configure the simulation, and press Start Simulation to see results here.
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Tip: Switch to Move mode to reposition nodes. Double-click the canvas in Add Node mode to insert nodes quickly.</p>
+    </footer>
+
+    <script src="app.js" type="module"></script>
+  </body>
+</html>
