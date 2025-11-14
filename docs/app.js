@@ -454,6 +454,8 @@ function runSimulation() {
   clearPackets();
 
   let paths = [];
+  let toastMessage = "Simulation started.";
+  let toastIsError = false;
   if (algorithm === "random") {
     for (let i = 0; i < packetCount; i += 1) {
       const path = randomDFSPath(graph, sourceId, destinationId);
@@ -476,6 +478,21 @@ function runSimulation() {
       return;
     }
     paths = Array.from({ length: packetCount }, () => [...path]);
+  } else if (algorithm === "flood") {
+    const floodPaths = floodingPaths(graph, sourceId, destinationId, packetCount);
+    if (floodPaths.length === 0) {
+      updateResultsMessage("error", "No delivery path found using Flooding. Ensure the destination is reachable.");
+      showToast("Flooding could not reach the destination.", true);
+      state.highlightedEdges.clear();
+      render();
+      return;
+    }
+    paths = floodPaths.map((path) => [...path]);
+    if (paths.length < packetCount) {
+      toastMessage = `Flooding delivered ${paths.length} of ${packetCount} packets.`;
+    } else {
+      toastMessage = "Flooding broadcast completed.";
+    }
   } else {
     const path = bfsShortestPath(graph, sourceId, destinationId);
     if (!path) {
@@ -495,8 +512,9 @@ function runSimulation() {
     sourceId,
     destinationId,
     algorithmLabel,
+    requestedCount: packetCount,
   });
-  showToast("Simulation started.");
+  showToast(toastMessage, toastIsError);
 }
 
 function buildAdjacency() {
@@ -576,6 +594,42 @@ function dijkstraShortestPath(graph, start, goal) {
 
   if (!parent.has(goal)) return null;
   return reconstructPath(parent, goal);
+}
+
+function floodingPaths(graph, start, goal, limit) {
+  if (limit <= 0) {
+    return [];
+  }
+
+  const deliveries = [];
+  const queue = [[start]];
+  let expansions = 0;
+  const expansionLimit = 4096;
+
+  while (queue.length > 0 && deliveries.length < limit) {
+    if (expansions >= expansionLimit) {
+      break;
+    }
+    expansions += 1;
+
+    const path = queue.shift();
+    const current = path[path.length - 1];
+
+    if (current === goal) {
+      deliveries.push(path);
+      continue;
+    }
+
+    const neighbors = graph.get(current) ?? [];
+    neighbors.forEach((neighbor) => {
+      if (path.includes(neighbor.id)) {
+        return;
+      }
+      queue.push([...path, neighbor.id]);
+    });
+  }
+
+  return deliveries;
 }
 
 function randomDFSPath(graph, start, goal) {
@@ -767,9 +821,11 @@ function buildSegments(path) {
 function renderResults(paths, meta) {
   const hopCounts = paths.map((path) => Math.max(path.length - 1, 0));
   const totalHops = hopCounts.reduce((sum, hops) => sum + hops, 0);
-  const maxHops = Math.max(...hopCounts);
-  const minHops = Math.min(...hopCounts);
-  const averageHops = hopCounts.length > 0 ? (totalHops / hopCounts.length).toFixed(2) : "0";
+  const maxHops = hopCounts.length > 0 ? Math.max(...hopCounts) : 0;
+  const minHops = hopCounts.length > 0 ? Math.min(...hopCounts) : 0;
+  const averageHops = hopCounts.length > 0 ? (totalHops / hopCounts.length).toFixed(2) : "0.00";
+  const requestedCount = Math.max(meta?.requestedCount ?? paths.length, paths.length);
+  const shortfall = Math.max(requestedCount - paths.length, 0);
 
   const rows = paths
     .map(
@@ -801,11 +857,13 @@ function renderResults(paths, meta) {
     </table>
     <div>
       <strong>Totals:</strong>
+      <span>Deliveries: ${paths.length}/${requestedCount}</span> ·
       <span>Total hops: ${totalHops}</span> ·
       <span>Average hops: ${averageHops}</span> ·
       <span>Min hops: ${minHops}</span> ·
       <span>Max hops: ${maxHops}</span>
     </div>
+    ${shortfall > 0 ? `<div class="message">Delivered ${paths.length} of ${requestedCount} requested packets. Remaining copies did not reach the destination with the current topology.</div>` : ""}
   `;
 }
 
